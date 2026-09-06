@@ -80,7 +80,7 @@ function useHotkeys(handler: (e: KeyboardEvent) => void, enabled: boolean) {
  *  Esc backs out of anything, bare keys edit the cart when the scan box is empty. */
 const POS_SHORTCUTS: Array<{ keys: string; action: string }> = [
   { keys: 'Enter', action: 'Add typed item / scanned barcode (use "x5" for qty)' },
-  { keys: 'Enter (empty box)', action: 'Open checkout, then Enter confirms the sale' },
+  { keys: 'Enter (empty box)', action: 'Open checkout. Cash is prefilled, so Enter again confirms' },
   { keys: '↑ / ↓', action: 'Pick a search result, or select a cart line (empty box)' },
   { keys: '+ / -', action: 'Change qty of the selected cart line (empty box)' },
   { keys: 'Del', action: 'Remove the selected cart line (empty box)' },
@@ -496,6 +496,7 @@ export default function POSPage() {
   const [showShortcutsHint, setShowShortcutsHint] = useState(false)
   const discountInputRef = useRef<HTMLInputElement>(null)
   const paymentModalRef = useRef<HTMLDivElement>(null)
+  const amountReceivedRef = useRef<HTMLInputElement>(null)
 
   // Fast lookup maps for barcode -> product
   const [productIndex, setProductIndex] = useState<{
@@ -1363,6 +1364,13 @@ export default function POSPage() {
     const defaultCardFee = Number(shopSettings?.cardFeePercent ?? 0)
     setCardFeePercentOverride(defaultCardFee)
 
+    // Default a cash sale to the exact total so Enter alone finishes it. Edit mode keeps
+    // the amount already recorded on the invoice instead of silently rewriting it. The
+    // effect below does the same thing, but seeding it here avoids a frame of empty field.
+    if (!isEditMode && paymentStatus === 'PAID' && paymentMethod === 'CASH') {
+      setAmountReceived(String(roundToTwo(total)))
+    }
+
     setShowPaymentModal(true)
   }
 
@@ -2078,10 +2086,31 @@ export default function POSPage() {
     else if (e.key.toLowerCase() === 'u') { e.preventDefault(); setPaymentStatus('UDHAAR') }
   }
 
-  // Focus the payment modal so its keydown handler catches keys when no field is focused.
+  // Cash is the common flow, so land on the amount field with its value selected: Enter
+  // takes the exact total, typing a bigger note replaces it. The modal's keydown handler
+  // sits on the wrapper and keydown bubbles, so Enter/Escape still work from inside the
+  // input. Other payment paths keep focus on the wrapper so its c/u shortcuts stay live.
+  function focusPaymentModal() {
+    const amount = amountReceivedRef.current
+    if (amount) {
+      amount.focus()
+      amount.select()
+    } else {
+      paymentModalRef.current?.focus()
+    }
+  }
+
+  // Runs on open and whenever the status/method changes, so the c and u shortcuts (which
+  // bypass the selects' onChange) get the same treatment as picking from the dropdown.
   useEffect(() => {
-    if (showPaymentModal) setTimeout(() => paymentModalRef.current?.focus(), 0)
-  }, [showPaymentModal])
+    if (!showPaymentModal) return
+    if (!isEditMode && paymentStatus === 'PAID' && paymentMethod === 'CASH') {
+      setAmountReceived(String(roundToTwo(total)))
+    }
+    const id = setTimeout(focusPaymentModal, 0)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showPaymentModal, paymentStatus, paymentMethod, isEditMode])
 
   const anyModalOpen =
     showPaymentModal || showReceiptModal || !!editingItem || showHeldSalesModal || showHoldNoteModal ||
@@ -2917,14 +2946,15 @@ export default function POSPage() {
                         {t('amount_received')} <span className="text-red-500">*</span>
                       </label>
                       <Input
+                        ref={amountReceivedRef}
                         type="number"
                         step="0.01"
                         min={total}
                         value={amountReceived}
                         onChange={(e) => setAmountReceived(e.target.value)}
+                        onFocus={(e) => e.target.select()}
                         required
                         className="w-full"
-                        autoFocus
                       />
                       {change > 0 && (
                         <div className="mt-1 text-sm text-green-600">
