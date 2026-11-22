@@ -1462,12 +1462,19 @@ export default function SettingsPage() {
                     </p>
                     <p className="font-medium">Chrome:</p>
                     <code className="mb-2 block break-all rounded bg-blue-100 px-2 py-1">
-                      {'"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --kiosk-printing --app=https://cartpos.vercel.app'}
+                      {'"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --user-data-dir="C:\\CartPOS-Chrome" --kiosk-printing --app=https://cartpos.vercel.app'}
                     </code>
                     <p className="font-medium">Microsoft Edge:</p>
-                    <code className="block break-all rounded bg-blue-100 px-2 py-1">
-                      {'"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe" --kiosk-printing --user-data-dir="C:\\CartPOS-Edge" --app=https://cartpos.vercel.app'}
+                    <code className="mb-2 block break-all rounded bg-blue-100 px-2 py-1">
+                      {'"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe" --user-data-dir="C:\\CartPOS-Edge" --kiosk-printing --app=https://cartpos.vercel.app'}
                     </code>
+                    <p className="font-semibold mb-1">Still seeing the print popup?</p>
+                    <ul className="list-disc space-y-0.5 pl-4 text-blue-800">
+                      <li>Close every browser window, then open CartPOS only from this shortcut.</li>
+                      <li>Keep the --user-data-dir part. It makes the shortcut start its own browser, so an already open window cannot drop the no-popup setting.</li>
+                      <li>The first time, log in to CartPOS again inside this shortcut.</li>
+                      <li>In Windows Printers settings, turn off &quot;Let Windows manage my default printer&quot; so your thermal printer stays the default.</li>
+                    </ul>
                   </div>
                 )}
 

@@ -35,8 +35,9 @@ that auto-confirms the print and sends it to the default printer.
    - Right-click the desktop > **New > Shortcut**.
    - Location (adjust the Chrome path if different):
      ```
-     "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --app=https://YOUR-CARTPOS-URL
+     "C:\Program Files\Google\Chrome\Application\chrome.exe" --user-data-dir="C:\CartPOS-Chrome" --kiosk-printing --app=https://YOUR-CARTPOS-URL
      ```
+     - `--user-data-dir=...` = separate browser instance. Required: if Chrome is already open, a shortcut without it joins that instance and the kiosk flag is silently ignored (print dialog appears). First launch needs a fresh CartPOS login.
      - `--kiosk-printing` = print with no dialog to the default printer.
      - `--app=...` = open CartPOS in a clean app window (optional but recommended).
      - Replace `YOUR-CARTPOS-URL` with your live CartPOS address.
@@ -44,16 +45,18 @@ that auto-confirms the print and sends it to the default printer.
 3. Always open CartPOS from this shortcut at the counter.
 4. Make a test sale. The receipt prints silently.
 
-Edge works the same way, but needs its own `--user-data-dir` so the app window stays separate:
+Edge works the same way (same `--user-data-dir` reason):
 ```
-"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --kiosk-printing --user-data-dir="C:\CartPOS-Edge" --app=https://YOUR-CARTPOS-URL
+"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --user-data-dir="C:\CartPOS-Edge" --kiosk-printing --app=https://YOUR-CARTPOS-URL
 ```
 
 ### Notes / caveats
 - The flag must be on the shortcut that launches the browser. A normal Chrome window
   (without the flag) will still show the print dialog. That is expected.
 - One flag per machine. It applies to whatever the Windows default printer is.
-- If receipts print to the wrong device, fix the **Windows default printer**.
+- If receipts print to the wrong device, fix the **Windows default printer**, and turn off
+  "Let Windows manage my default printer".
+- Dialog still shows? Close all browser windows (and disable Chrome "Continue running background apps"), then reopen from the shortcut.
 - Only Chromium browsers (Chrome, Edge) support `--kiosk-printing`. Firefox/Safari do not.
 
 ---
