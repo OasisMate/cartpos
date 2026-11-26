@@ -47,6 +47,7 @@ const CSS = `
 .qd-a4 .qd-cust{margin-bottom:4mm;font-size:10pt}
 .qd-a4 table.qd-tbl{width:100%;border-collapse:collapse;font-size:10pt}
 .qd-a4 .qd-tbl th,.qd-a4 .qd-tbl td{border:1px solid #000;padding:1.8mm 2mm;vertical-align:top}
+.qd-a4 table.qd-tbl{font-size:10pt !important}
 .qd-a4 .qd-tbl thead{display:table-header-group}
 .qd-a4 .qd-tbl tr{break-inside:avoid;page-break-inside:avoid}
 .qd-a4 .qd-tbl th{background:#e5e5e5;font-weight:700}
@@ -79,7 +80,7 @@ const CSS = `
 .qd-80 .qd-foot{text-align:center;font-size:9pt;border-top:1px dotted #000;padding-top:2mm;margin-top:2mm}
 `
 
-const fmtDate = (d: Date | string) => new Date(d).toLocaleDateString('en-GB').replace(/\//g, '-')
+const fmtDate = (d: Date | string) => new Date(d).toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi' }).replace(/\//g, '-')
 
 export default function QuotationDocument({
   id,
