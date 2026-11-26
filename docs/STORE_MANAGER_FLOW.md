@@ -84,6 +84,10 @@ stock = sum(StockLedger.changeQty) where productId = X
    - Set prices, units, categories
    - Add SKU/barcode for easy lookup
 
+2b. **Printing** (`/settings` > Printer, 2026-11-26)
+   - Invoice paper and Quotation paper: Thermal 80mm or A4 (separate choice per document)
+   - Note templates for quotes/invoices (terms, warranty); one default per type
+
 3. **Add Customers** (`/store/customers`)
    - For udhaar (credit) sales
    - Name, phone required

@@ -23,6 +23,7 @@
 **Hardware assumptions (v1):**
 - ✅ Fully functional with: PC + browser only (no printer, no scanner).
 - ✅ Optimized for: PC + browser + USB thermal printer + USB barcode scanner.
+- ✅ A4 printing (2026-11-26): per-store choice of Thermal 80mm or A4 for invoices and for quotations, with reusable note templates.
 - Scanner behaves as a keyboard input; no special drivers required.
 
 **Barcodes (v1):**
