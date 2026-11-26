@@ -53,6 +53,8 @@ export async function GET(request: NextRequest) {
           receiptHeaderDisplay: 'NAME_ONLY',
           cardFeePercent: 0 as any,
           allowCardFeeOverride: false,
+          invoicePaper: 'THERMAL_80MM',
+          quotationPaper: 'THERMAL_80MM',
           ...presetShopSettingsData(businessType),
         },
       })
@@ -116,7 +118,18 @@ export async function PUT(request: NextRequest) {
       enableTradePricing,
       requireOpenDrawer,
       featureConfig,
+      invoicePaper,
+      quotationPaper,
     } = body
+
+    for (const [label, val] of [
+      ['invoicePaper', invoicePaper],
+      ['quotationPaper', quotationPaper],
+    ] as const) {
+      if (val !== undefined && val !== 'THERMAL_80MM' && val !== 'A4') {
+        return NextResponse.json({ error: `Invalid ${label}` }, { status: 400 })
+      }
+    }
 
     // featureConfig is the hybrid bucket for vertical-specific config; accept any plain object.
     if (featureConfig !== undefined && featureConfig !== null && (typeof featureConfig !== 'object' || Array.isArray(featureConfig))) {
@@ -175,6 +188,8 @@ export async function PUT(request: NextRequest) {
         ...(enableTradePricing !== undefined && { enableTradePricing }),
         ...(requireOpenDrawer !== undefined && { requireOpenDrawer }),
         ...(featureConfig !== undefined && { featureConfig }),
+        ...(invoicePaper !== undefined && { invoicePaper }),
+        ...(quotationPaper !== undefined && { quotationPaper }),
       },
       create: {
         shopId: user.currentShopId,
@@ -203,6 +218,8 @@ export async function PUT(request: NextRequest) {
         ...(enableTradePricing !== undefined && { enableTradePricing }),
         ...(requireOpenDrawer !== undefined && { requireOpenDrawer }),
         ...(featureConfig !== undefined && featureConfig !== null && { featureConfig }),
+        ...(invoicePaper !== undefined && { invoicePaper }),
+        ...(quotationPaper !== undefined && { quotationPaper }),
       },
     })
 
