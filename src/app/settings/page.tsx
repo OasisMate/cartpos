@@ -13,6 +13,7 @@ import { validatePassword } from '@/lib/validation/password'
 import { PasswordStrength } from '@/components/ui/PasswordStrength'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { BrandSpinner } from '@/components/ui/BrandSpinner'
+import NoteTemplatesManager from '@/components/settings/NoteTemplatesManager'
 
 // Client-only; keeps the cropper library out of the initial settings bundle.
 const AvatarCropper = dynamic(
@@ -61,6 +62,8 @@ export default function SettingsPage() {
     autoPrint: false,
     logoUrl: null as string | null,
     receiptHeaderDisplay: 'NAME_ONLY' as 'NAME_ONLY' | 'LOGO_ONLY' | 'BOTH',
+    invoicePaper: 'THERMAL_80MM' as 'THERMAL_80MM' | 'A4',
+    quotationPaper: 'THERMAL_80MM' as 'THERMAL_80MM' | 'A4',
     cardFeePercent: 0,
     allowCardFeeOverride: false,
     timezone: 'Asia/Karachi',
@@ -153,6 +156,8 @@ export default function SettingsPage() {
             autoPrint: data.settings?.autoPrint || false,
             logoUrl: data.settings?.logoUrl || null,
             receiptHeaderDisplay: data.settings?.receiptHeaderDisplay || 'NAME_ONLY',
+            invoicePaper: data.settings?.invoicePaper === 'A4' ? 'A4' : 'THERMAL_80MM',
+            quotationPaper: data.settings?.quotationPaper === 'A4' ? 'A4' : 'THERMAL_80MM',
             cardFeePercent: Number(data.settings?.cardFeePercent || 0),
             allowCardFeeOverride: Boolean(data.settings?.allowCardFeeOverride || false),
             timezone: data.settings?.timezone || 'Asia/Karachi',
@@ -448,6 +453,8 @@ export default function SettingsPage() {
           printerName: shopSettings.printerName,
           autoPrint: shopSettings.autoPrint,
           receiptHeaderDisplay: shopSettings.receiptHeaderDisplay,
+          invoicePaper: shopSettings.invoicePaper,
+          quotationPaper: shopSettings.quotationPaper,
           cardFeePercent: shopSettings.cardFeePercent,
           allowCardFeeOverride: shopSettings.allowCardFeeOverride,
           timezone: shopSettings.timezone,
@@ -1478,6 +1485,36 @@ export default function SettingsPage() {
                   </div>
                 )}
 
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">Invoice paper</label>
+                    <select
+                      value={shopSettings.invoicePaper}
+                      onChange={(e) => setShopSettings({ ...shopSettings, invoicePaper: e.target.value as 'THERMAL_80MM' | 'A4' })}
+                      disabled={savingSettings}
+                      className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none disabled:bg-gray-50"
+                    >
+                      <option value="THERMAL_80MM">Thermal 80mm</option>
+                      <option value="A4">A4</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">Quotation paper</label>
+                    <select
+                      value={shopSettings.quotationPaper}
+                      onChange={(e) => setShopSettings({ ...shopSettings, quotationPaper: e.target.value as 'THERMAL_80MM' | 'A4' })}
+                      disabled={savingSettings}
+                      className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none disabled:bg-gray-50"
+                    >
+                      <option value="THERMAL_80MM">Thermal 80mm</option>
+                      <option value="A4">A4</option>
+                    </select>
+                  </div>
+                </div>
+                <p className="text-xs text-gray-500">
+                  Silent (kiosk) printing uses your computer&apos;s default printer. If you use two printers, set the one for invoices as default and print the other document from a normal browser window to choose the printer.
+                </p>
+
                 <div className="pt-4">
                   <button
                     type="submit"
@@ -1489,6 +1526,7 @@ export default function SettingsPage() {
                 </div>
               </form>
             )}
+            {!loadingSettings && <NoteTemplatesManager />}
           </div>
         </>
       )}
