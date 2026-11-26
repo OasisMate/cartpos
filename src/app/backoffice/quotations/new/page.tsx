@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import { formatCurrency } from '@/lib/utils/money'
+import { pickDefaultTemplate } from '@/lib/print/notes'
 import { Trash2, Search } from 'lucide-react'
 
 interface ProductHit {
@@ -22,6 +23,13 @@ interface Line {
   unit: string
   quantity: number
   unitPrice: number
+}
+interface NoteTemplate {
+  id: string
+  name: string
+  body: string
+  scope: 'QUOTATION' | 'INVOICE' | 'BOTH'
+  isDefault: boolean
 }
 interface CustomerHit {
   id: string
@@ -41,6 +49,8 @@ export default function NewQuotationPage() {
   const [discount, setDiscount] = useState('')
   const [validUntil, setValidUntil] = useState('')
   const [note, setNote] = useState('')
+  const [templates, setTemplates] = useState<NoteTemplate[]>([])
+  const [templateId, setTemplateId] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const searchTimer = useRef<any>(null)
@@ -52,6 +62,28 @@ export default function NewQuotationPage() {
       .then((d) => setCustomers(d.customers || d || []))
       .catch(() => {})
   }, [user?.currentShopId])
+
+  useEffect(() => {
+    if (!user?.currentShopId) return
+    fetch('/api/shop/note-templates?scope=QUOTATION')
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => {
+        const list: NoteTemplate[] = d.templates || []
+        setTemplates(list)
+        const def = pickDefaultTemplate(list, 'QUOTATION')
+        if (def) {
+          setTemplateId(def.id)
+          setNote((prev) => prev || def.body)
+        }
+      })
+      .catch(() => {})
+  }, [user?.currentShopId])
+
+  function chooseTemplate(id: string) {
+    setTemplateId(id)
+    const t = templates.find((x) => x.id === id)
+    setNote(t ? t.body : '')
+  }
 
   useEffect(() => {
     if (searchTimer.current) clearTimeout(searchTimer.current)
@@ -219,8 +251,20 @@ export default function NewQuotationPage() {
             <Input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className="h-9" />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Note</label>
-            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional (terms, delivery, etc.)" className="h-9" />
+            {templates.length > 0 && (
+              <>
+                <label className="block text-sm font-medium mb-1">Notes template</label>
+                <select value={templateId} onChange={(e) => chooseTemplate(e.target.value)} className="input h-9 w-full mb-2">
+                  <option value="">None</option>
+                  {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </>
+            )}
+            <label className="block text-sm font-medium mb-1">Notes</label>
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={4} placeholder="One point per line" className="input w-full py-2" />
+            {templates.length === 0 && (
+              <Link href="/settings" className="text-xs text-blue-600 hover:underline">Save reusable notes in Settings</Link>
+            )}
           </div>
         </div>
 
