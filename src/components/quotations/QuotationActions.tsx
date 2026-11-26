@@ -40,7 +40,7 @@ export default function QuotationActions({
 
   function share() {
     const lines = [
-      `${q.shopName || 'Shop'}: Quotation${q.number || ''}`.trim(),
+      `${q.shopName || 'Shop'}: Quotation ${q.number || ''}`.trim(),
       q.customerName ? `For: ${q.customerName}` : '',
       `Total: Rs.${formatNumber(q.total)}`,
       'This is a price estimate. Shukriya!',
