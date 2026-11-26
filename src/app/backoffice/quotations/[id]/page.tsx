@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { getQuotation } from '@/lib/domain/quotations'
 import { formatCurrency } from '@/lib/utils/money'
 import QuotationActions from '@/components/quotations/QuotationActions'
+import QuotationDocument from '@/components/quotations/QuotationDocument'
 
 export default async function QuotationDetailPage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser()
@@ -19,9 +20,13 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
 
   const customerName = q.customer?.name || q.customerName || null
   const generatedAt = new Date()
+  const paper = q.shop?.settings?.quotationPaper === 'A4' ? 'a4' : '80mm'
 
   return (
     <div className="p-6">
+      <div className="no-print">
+        <QuotationDocument id="quote-print" quotation={q} paper={paper} />
+      </div>
       <style>{`
         @media print {
           body * { visibility: hidden; }
@@ -46,6 +51,8 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
             shopName: q.shop?.name ?? null,
             convertedInvoiceId: q.convertedInvoiceId,
           }}
+          printElementId="quote-print"
+          paper={paper}
         />
       </div>
 

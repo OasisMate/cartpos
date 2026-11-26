@@ -114,7 +114,14 @@ export async function getQuotation(shopId: string, id: string) {
     include: {
       lines: { include: { product: { select: { name: true, unit: true } } } },
       customer: { select: { id: true, name: true, phone: true } },
-      shop: { select: { name: true } },
+      shop: {
+        select: {
+          name: true,
+          phone: true,
+          addressLine1: true,
+          settings: { select: { logoUrl: true, receiptHeaderDisplay: true, quotationPaper: true } },
+        },
+      },
     },
   })
   if (!q) throw new Error('Quotation not found')

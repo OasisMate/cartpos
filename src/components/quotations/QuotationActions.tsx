@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button'
 import { Printer, MessageCircle } from 'lucide-react'
 import { formatNumber } from '@/lib/utils/money'
 import { waUrl } from '@/lib/utils/whatsapp'
+import { printReceipt } from '@/lib/utils/print'
 
 interface QuotationLite {
   id: string
@@ -22,7 +23,15 @@ interface QuotationLite {
 
 type Settle = 'CASH' | 'CARD' | 'UDHAAR'
 
-export default function QuotationActions({ quotation: q }: { quotation: QuotationLite }) {
+export default function QuotationActions({
+  quotation: q,
+  printElementId,
+  paper,
+}: {
+  quotation: QuotationLite
+  printElementId: string
+  paper: 'a4' | '80mm'
+}) {
   const router = useRouter()
   const [showConvert, setShowConvert] = useState(false)
   const [settle, setSettle] = useState<Settle>('CASH')
@@ -86,7 +95,7 @@ export default function QuotationActions({ quotation: q }: { quotation: Quotatio
       <button type="button" onClick={share} className="btn h-9 px-4 inline-flex items-center gap-2 bg-green-600 text-white hover:bg-green-700">
         <MessageCircle className="h-4 w-4" /> <span>Share</span>
       </button>
-      <button type="button" onClick={() => window.print()} className="btn btn-primary h-9 px-4 inline-flex items-center gap-2">
+      <button type="button" onClick={() => void printReceipt(printElementId, { silent: true, paper })} className="btn btn-primary h-9 px-4 inline-flex items-center gap-2">
         <Printer className="h-4 w-4" /> <span>Print</span>
       </button>
 
