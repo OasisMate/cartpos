@@ -127,6 +127,7 @@ model Shop {
   organization   Organization     @relation(fields: [orgId], references: [id])
   owners         UserShop[]
   settings       ShopSettings?
+  noteTemplates  NoteTemplate[]
   products       Product[]
   suppliers      Supplier[]
   customers      Customer[]
@@ -326,7 +327,15 @@ model ShopSettings {
   // Cash-drawer discipline: when true, a cashier must open a drawer (shift) before selling.
   // Default false preserves existing behaviour — drawers are tracked only when one is open.
   requireOpenDrawer             Boolean              @default(false)
+  // Paper used when printing: 80mm thermal receipt or A4 sheet, chosen per document type.
+  invoicePaper                  PrintPaper           @default(THERMAL_80MM)
+  quotationPaper                PrintPaper           @default(THERMAL_80MM)
   shop                          Shop                 @relation(fields: [shopId], references: [id])
+}
+
+enum PrintPaper {
+  THERMAL_80MM
+  A4
 }
 
 enum DeliveryChargeMode {
@@ -718,6 +727,8 @@ model Invoice {
   deliveryCharge  Decimal        @default(0) @db.Decimal(10, 2)
   total           Decimal        @db.Decimal(10, 2)
   createdByUserId String?
+  // Free-text notes printed on the invoice (newline-separated bullets).
+  notes           String?
   createdAt       DateTime       @default(now())
   shop            Shop           @relation(fields: [shopId], references: [id])
   customer        Customer?      @relation(fields: [customerId], references: [id])
@@ -1328,4 +1339,25 @@ enum CatalogStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum NoteTemplateScope {
+  QUOTATION
+  INVOICE
+  BOTH
+}
+
+// Reusable note blocks (terms, bank details) a shop attaches to quotations and invoices.
+model NoteTemplate {
+  id        String            @id @default(cuid())
+  shopId    String
+  name      String
+  body      String // newline-separated bullets
+  scope     NoteTemplateScope @default(QUOTATION)
+  isDefault Boolean           @default(false)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  shop      Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId])
 }
