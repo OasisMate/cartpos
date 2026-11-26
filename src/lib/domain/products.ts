@@ -503,6 +503,31 @@ export async function getProduct(id: string, userId: string) {
   return product
 }
 
+export interface ProductUsageCounts {
+  invoiceLines?: number
+  purchaseLines?: number
+  quotationLines?: number
+  saleReturnLines?: number
+  stockLots?: number
+  purchaseListLines?: number
+}
+
+/**
+ * Why a product cannot be hard-deleted, or null when it can. A product that was
+ * ever sold, bought, quoted or listed keeps its history: archive it instead.
+ */
+export function productDeleteBlocker(c: ProductUsageCounts): string | null {
+  if ((c.invoiceLines ?? 0) > 0 || (c.saleReturnLines ?? 0) > 0)
+    return 'Cannot delete a product that has been used in sales. Archive it instead to hide it.'
+  if ((c.purchaseLines ?? 0) > 0 || (c.stockLots ?? 0) > 0)
+    return 'Cannot delete a product that has purchase history. Archive it instead to hide it.'
+  if ((c.quotationLines ?? 0) > 0)
+    return 'Cannot delete a product that is on a quotation. Archive it instead to hide it.'
+  if ((c.purchaseListLines ?? 0) > 0)
+    return 'Cannot delete a product that is on a purchase list. Remove it from the list or archive it instead.'
+  return null
+}
+
 export async function deleteProduct(id: string, userId: string) {
   // Get product to find shop
   const product = await prisma.product.findUnique({
@@ -519,19 +544,31 @@ export async function deleteProduct(id: string, userId: string) {
     throw new Error('You do not have permission to delete this product')
   }
 
-  // Check if product has been used in any invoices (sales)
-  const invoiceLineCount = await prisma.invoiceLine.count({
-    where: { productId: id },
-  })
-
-  if (invoiceLineCount > 0) {
-    throw new Error('Cannot delete a product that has been used in sales. Archive it instead to hide it.')
-  }
-
-  // Delete product
-  await prisma.product.delete({
+  const usage = await prisma.product.findUnique({
     where: { id },
+    select: {
+      _count: {
+        select: {
+          invoiceLines: true,
+          purchaseLines: true,
+          quotationLines: true,
+          saleReturnLines: true,
+          stockLots: true,
+          purchaseListLines: true,
+        },
+      },
+    },
   })
+  const blocker = productDeleteBlocker(usage?._count ?? {})
+  if (blocker) throw new Error(blocker)
+
+  // Never sold, bought or quoted: its only history is stock entries (e.g. the opening
+  // stock added with the product). Those rows block the delete, so remove them with it.
+  await prisma.$transaction([
+    prisma.stockLedger.deleteMany({ where: { productId: id } }),
+    prisma.packagingLevel.deleteMany({ where: { productId: id } }),
+    prisma.product.delete({ where: { id } }),
+  ])
 
   return { success: true, shopId: product.shopId, name: product.name }
 }

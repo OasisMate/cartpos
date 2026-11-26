@@ -540,7 +540,9 @@ export default function ProductsPage() {
       }
 
       if (formData.sku) payload.sku = formData.sku
-      if (formData.barcode) payload.barcode = formData.barcode
+      // When editing, always send the barcode (even empty) so clearing it removes it server-side.
+      if (formData.barcode) payload.barcode = formData.barcode.trim()
+      else if (editingProduct) payload.barcode = ''
       if (formData.costPrice) payload.costPrice = formData.costPrice
       if (formData.reorderLevel) payload.reorderLevel = formData.reorderLevel
       // Carton/trade fields: when editing, always send (even empty) so cleared
