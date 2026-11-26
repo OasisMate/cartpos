@@ -105,6 +105,7 @@ export async function GET(request: NextRequest) {
         allowNegativeStock: settings.allowNegativeStock,
         logoUrl: settings.logoUrl,
         receiptHeaderDisplay: settings.receiptHeaderDisplay,
+        invoicePaper: settings.invoicePaper,
         cardFeePercent: settings.cardFeePercent,
         allowCardFeeOverride: settings.allowCardFeeOverride,
         autoPrint: Boolean(settings.autoPrint),

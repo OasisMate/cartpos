@@ -6,6 +6,8 @@ import { printReceipt } from '@/lib/utils/print'
 import { trapTab } from '@/lib/utils/focusTrap'
 import ShareWhatsAppButton from './ShareWhatsAppButton'
 import ReceiptDocument from './ReceiptDocument'
+import InvoiceA4Document from './InvoiceA4Document'
+import { pickDefaultTemplate } from '@/lib/print/notes'
 
 interface ReceiptModalProps {
   isOpen: boolean
@@ -24,6 +26,7 @@ interface ReceiptModalProps {
         logoUrl?: string | null
         receiptHeaderDisplay?: 'NAME_ONLY' | 'LOGO_ONLY' | 'BOTH'
         printerName?: string | null
+        invoicePaper?: 'THERMAL_80MM' | 'A4' | null
       } | null
     } | null
     lines: Array<{
@@ -35,6 +38,10 @@ interface ReceiptModalProps {
     }>
     subtotal: string | number
     discount: string | number
+    serviceCharge?: string | number
+    deliveryCharge?: string | number
+    /** Saved notes snapshot. Absent on local/offline invoices (then the shop default is fetched for A4). */
+    notes?: string | null
     total: string | number
     paymentStatus: 'PAID' | 'UDHAAR'
     paymentMethod?: 'CASH' | 'CARD' | 'OTHER' | null
@@ -63,6 +70,36 @@ export default function ReceiptModal({
 }: ReceiptModalProps) {
   const [isPrinting, setIsPrinting] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
+  const isA4 = invoice.shop?.settings?.invoicePaper === 'A4'
+  const a4Id = `${printElementId}-a4`
+  const hasSavedNotes = 'notes' in invoice
+  // undefined = still loading; null = no notes. Only fetched for A4 invoices that carry no snapshot.
+  const [fetchedNotes, setFetchedNotes] = useState<string | null | undefined>(undefined)
+  const needsNotesFetch = isA4 && !hasSavedNotes
+  const notesReady = !needsNotesFetch || fetchedNotes !== undefined
+  const a4Notes = hasSavedNotes ? invoice.notes ?? null : fetchedNotes ?? null
+
+  useEffect(() => {
+    if (!isOpen || !needsNotesFetch) return
+    let cancelled = false
+    fetch('/api/shop/note-templates?scope=INVOICE')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('notes fetch failed'))))
+      .then((d) => {
+        if (!cancelled) setFetchedNotes(pickDefaultTemplate<{ scope: 'INVOICE' | 'QUOTATION' | 'BOTH'; isDefault: boolean; body: string }>(d.templates || [], 'INVOICE')?.body ?? null)
+      })
+      .catch(() => {
+        if (!cancelled) setFetchedNotes(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen, needsNotesFetch, invoice.id])
+
+  function doPrint() {
+    return isA4
+      ? printReceipt(a4Id, { silent: true, paper: 'a4' })
+      : printReceipt(printElementId, { silent: true })
+  }
 
   function handleKeyDown(e: ReactKeyboardEvent) {
     if (e.key === 'Escape') {
@@ -76,7 +113,7 @@ export default function ReceiptModal({
   async function handlePrint() {
     setIsPrinting(true)
     try {
-      await printReceipt(printElementId, { silent: true })
+      await doPrint()
     } catch (err) {
       console.error('Print failed:', err)
     } finally {
@@ -85,7 +122,7 @@ export default function ReceiptModal({
   }
 
   useEffect(() => {
-    if (!isOpen || !autoPrint) return
+    if (!isOpen || !autoPrint || !notesReady) return
     let raf1 = 0
     let raf2 = 0
     let cancelled = false
@@ -94,7 +131,7 @@ export default function ReceiptModal({
         if (cancelled) return
         setIsPrinting(true)
         try {
-          await printReceipt(printElementId, { silent: true })
+          await doPrint()
         } catch (err) {
           console.error('Auto print failed:', err)
         } finally {
@@ -107,7 +144,8 @@ export default function ReceiptModal({
       cancelAnimationFrame(raf1)
       cancelAnimationFrame(raf2)
     }
-  }, [isOpen, autoPrint, printElementId, invoice.id])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, autoPrint, printElementId, invoice.id, notesReady, isA4])
 
   if (!isOpen) return null
 
@@ -123,6 +161,7 @@ export default function ReceiptModal({
           {/* Receipt Content */}
           <div className="flex-1 overflow-y-auto p-6">
             <ReceiptDocument invoice={invoice} id={printElementId} />
+            {isA4 && <InvoiceA4Document id={a4Id} invoice={invoice} notes={a4Notes} />}
           </div>
 
           {/* Modal Footer Buttons */}
@@ -131,7 +170,7 @@ export default function ReceiptModal({
               Close
             </Button>
             <ShareWhatsAppButton invoice={invoice} />
-            <Button autoFocus className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={handlePrint} disabled={isPrinting}>
+            <Button autoFocus className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={handlePrint} disabled={isPrinting || !notesReady}>
               {isPrinting ? 'Printing...' : 'Print'}
             </Button>
           </div>

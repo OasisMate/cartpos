@@ -7,6 +7,7 @@ import { readFeatureConfig } from './business-presets'
 import { getOpenShiftId } from './shifts'
 import { shopDayStartUTC, DEFAULT_TIMEZONE } from '@/lib/utils/timezone'
 import { nextDocumentNumber, formatInvoiceNumber } from './documentNumbers'
+import { getDefaultNotes } from './noteTemplates'
 import { validateSaleLines, validateSaleHeader, validateSaleTotals } from './saleTotals'
 
 const invoiceDetailInclude = {
@@ -414,6 +415,8 @@ export async function createSale(
           serviceCharge: new Decimal(comp.serviceCharge),
           deliveryCharge: new Decimal(comp.deliveryCharge),
           total: new Decimal(input.total),
+          // Snapshot of the shop's default invoice notes; later template edits never rewrite it.
+          notes: await getDefaultNotes(shopId, 'INVOICE', tx),
           createdByUserId: userId,
         },
       })

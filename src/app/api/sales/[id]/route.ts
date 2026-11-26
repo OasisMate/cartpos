@@ -45,6 +45,7 @@ export async function GET(
               select: {
                 logoUrl: true,
                 receiptHeaderDisplay: true,
+                invoicePaper: true,
               },
             },
           },

@@ -139,6 +139,7 @@ interface ReceiptData {
   shopAddressLine2?: string | null
   shopLogoUrl?: string | null
   receiptHeaderDisplay?: 'NAME_ONLY' | 'LOGO_ONLY' | 'BOTH'
+  invoicePaper?: 'THERMAL_80MM' | 'A4'
   items: ReceiptItem[]
   subtotal: number
   discount: number
@@ -299,6 +300,7 @@ function mapPosSettings(s: any) {
   return {
     logoUrl: s?.logoUrl || null,
     receiptHeaderDisplay: s?.receiptHeaderDisplay || 'NAME_ONLY',
+    invoicePaper: s?.invoicePaper === 'A4' ? 'A4' as const : 'THERMAL_80MM' as const,
     cardFeePercent: typeof s?.cardFeePercent === 'number' ? s.cardFeePercent : s?.cardFeePercent ? Number(s.cardFeePercent) : 0,
     allowCardFeeOverride: Boolean(s?.allowCardFeeOverride || false),
     autoPrint: Boolean(s?.autoPrint),
@@ -374,6 +376,7 @@ export default function POSPage() {
   const [shopSettings, setShopSettings] = useState<{
     logoUrl?: string | null
     receiptHeaderDisplay?: 'NAME_ONLY' | 'LOGO_ONLY' | 'BOTH'
+    invoicePaper?: 'THERMAL_80MM' | 'A4'
     cardFeePercent?: number | null
     allowCardFeeOverride?: boolean
     autoPrint?: boolean
@@ -735,6 +738,7 @@ export default function POSPage() {
               setShopSettings({
                 logoUrl: data.settings.logoUrl || null,
                 receiptHeaderDisplay: data.settings.receiptHeaderDisplay || 'NAME_ONLY',
+                invoicePaper: data.settings.invoicePaper === 'A4' ? 'A4' : 'THERMAL_80MM',
               })
             }
           }
@@ -1691,6 +1695,7 @@ export default function POSPage() {
         shopAddressLine2: (shopInfo?.shop as any)?.addressLine2 || null,
         shopLogoUrl: shopSettings?.logoUrl || null,
         receiptHeaderDisplay: shopSettings?.receiptHeaderDisplay || 'NAME_ONLY',
+        invoicePaper: shopSettings?.invoicePaper,
         items: cart.map((item) => ({
           name: item.product.name,
           quantity: item.quantity,
@@ -1800,6 +1805,7 @@ export default function POSPage() {
       settings: {
         logoUrl: receiptData.shopLogoUrl,
         receiptHeaderDisplay: receiptData.receiptHeaderDisplay,
+        invoicePaper: receiptData.invoicePaper,
       },
     },
     lines: receiptData.items.map((item, idx) => ({

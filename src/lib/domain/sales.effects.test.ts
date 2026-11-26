@@ -4,7 +4,14 @@ vi.mock('@/lib/db/prisma', () => ({ prisma: {} }))
 const getOpenShiftId = vi.fn()
 vi.mock('./shifts', () => ({ getOpenShiftId: () => getOpenShiftId() }))
 
-import { applySaleEffects } from './sales'
+const nextDocumentNumber = vi.fn()
+vi.mock('./documentNumbers', async (orig) => ({
+  ...(await orig<typeof import('./documentNumbers')>()),
+  nextDocumentNumber: () => nextDocumentNumber(),
+}))
+
+import { applySaleEffects, createSale } from './sales'
+import { prisma } from '@/lib/db/prisma'
 
 /**
  * Records what a sale writes, without a database. These assertions are the ledger invariants:
@@ -336,5 +343,58 @@ describe('cost is frozen at the moment of sale', () => {
     await run(second.tx, cashSale(), [{ id: 'p1', trackStock: true, costPrice: 60 } as any])
     expect(num(first.calls.invoiceLines[0].unitCost)).toBe(45)
     expect(num(second.calls.invoiceLines[0].unitCost)).toBe(60)
+  })
+})
+
+describe('createSale invoice notes snapshot', () => {
+  function setup(templates: any[], existing: any = null) {
+    const created: any[] = []
+    const tx: any = {
+      invoice: {
+        findFirst: vi.fn(async () => existing),
+        create: vi.fn(async ({ data }: any) => {
+          created.push(data)
+          return { id: 'inv_1', ...data }
+        }),
+        findUnique: vi.fn(async () => ({ id: 'inv_1', notes: created[0]?.notes ?? null })),
+      },
+      noteTemplate: { findMany: vi.fn(async () => templates) },
+      invoiceLine: { createMany: vi.fn(async () => {}), findMany: vi.fn(async () => [{ id: 'line_0', productId: 'p1' }]) },
+      stockLedger: { createMany: vi.fn(async () => {}) },
+      stockLot: { findMany: vi.fn(async () => []), update: vi.fn() },
+      payment: { create: vi.fn() },
+      customerLedger: { create: vi.fn() },
+    }
+    const p: any = prisma
+    p.user = { findUnique: vi.fn(async () => ({ role: 'PLATFORM_ADMIN', shops: [] })) }
+    p.customer = { findFirst: vi.fn() }
+    p.product = { findMany: vi.fn(async () => [{ id: 'p1', trackStock: false, costPrice: 45 }]) }
+    p.shopSettings = { findUnique: vi.fn(async () => null) }
+    p.$transaction = vi.fn(async (cb: any) => cb(tx))
+    nextDocumentNumber.mockResolvedValue(7)
+    return { tx, created }
+  }
+  const tpl = (over: any = {}) => ({ id: 't1', shopId: 'shop_1', scope: 'INVOICE', isDefault: true, body: 'No returns after 7 days', ...over })
+  const sale = (over: any = {}) => cashSale({ clientSaleId: 'c1', ...over })
+
+  it('stores the default INVOICE template body as notes', async () => {
+    const { created } = setup([tpl()])
+    await createSale('shop_1', sale(), 'user_1')
+    expect(created[0].notes).toBe('No returns after 7 days')
+  })
+
+  it('stores null notes when no default template exists', async () => {
+    const { created } = setup([])
+    await createSale('shop_1', sale(), 'user_1')
+    expect(created[0].notes).toBeNull()
+  })
+
+  it('does not touch notes on a clientSaleId replay', async () => {
+    const { tx, created } = setup([tpl()], { id: 'inv_old', notes: 'old notes' })
+    const res = await createSale('shop_1', sale(), 'user_1')
+    expect(res.created).toBe(false)
+    expect(res.invoice.notes).toBe('old notes')
+    expect(created).toHaveLength(0)
+    expect(tx.noteTemplate.findMany).not.toHaveBeenCalled()
   })
 })
