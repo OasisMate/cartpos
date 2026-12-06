@@ -1114,7 +1114,7 @@ model Plan {
   tagline        String? // "Just me" | "Me + 2 cashiers" | "Unlimited staff"
   monthlyPrice   Decimal  @db.Decimal(10, 2)
   maxShops       Int? // null = unlimited
-  maxUsers       Int? // total seats incl. the owner. null = unlimited
+  maxUsers       Int? // seats = distinct people assigned to a store (UserShop), owner included if assigned. Org-level admins with no store are free by design (decided 2026-12-06). null = unlimited
   maxCashiers    Int? // ShopRole.CASHIER cap. 0 on Solo.
   allowOrgLevel  Boolean  @default(false) // unlocks /org, multi-shop, activity log
   extraShopPrice Decimal? @db.Decimal(10, 2)
