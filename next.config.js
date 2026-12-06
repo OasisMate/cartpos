@@ -3,35 +3,35 @@ const withPWA = require('next-pwa')({
   register: true,
   skipWaiting: true,
   disable: process.env.NODE_ENV === 'development', // Disable in dev to avoid file generation and warnings
+  // Offline DATA lives in IndexedDB (src/lib/offline), not in the SW. The SW only needs to
+  // open a page shell with no network. So: never cache /api (stale stock, other users' data),
+  // cache page navigations only, and src/lib/offline/swCache.ts wipes them on logout.
+  // Rules are serialized into sw.js, so the matcher functions must not use outer variables.
   runtimeCaching: [
     {
-      urlPattern: /^https?.*/,
+      urlPattern: ({ request, url, sameOrigin }) =>
+        sameOrigin &&
+        request.mode === 'navigate' &&
+        !url.pathname.startsWith('/api/') &&
+        !url.pathname.startsWith('/admin'),
       handler: 'NetworkFirst',
       options: {
-        cacheName: 'offlineCache',
+        cacheName: 'pages',
         networkTimeoutSeconds: 10,
-        expiration: {
-          maxEntries: 200,
-          maxAgeSeconds: 86400, // 24 hours
-        },
-        cacheableResponse: {
-          statuses: [0, 200],
-        },
+        expiration: { maxEntries: 50, maxAgeSeconds: 86400 },
+        cacheableResponse: { statuses: [200] },
       },
     },
     {
-      urlPattern: /\/api\/.*/i,
-      handler: 'NetworkFirst',
+      urlPattern: ({ url, sameOrigin }) =>
+        sameOrigin &&
+        (url.pathname.startsWith('/_next/image') ||
+          /\.(?:png|jpe?g|gif|svg|ico|webp|woff2?)$/i.test(url.pathname)),
+      handler: 'CacheFirst',
       options: {
-        cacheName: 'apiCache',
-        networkTimeoutSeconds: 5,
-        expiration: {
-          maxEntries: 50,
-          maxAgeSeconds: 300, // 5 minutes
-        },
-        cacheableResponse: {
-          statuses: [0, 200],
-        },
+        cacheName: 'static-assets',
+        expiration: { maxEntries: 100, maxAgeSeconds: 30 * 86400 },
+        cacheableResponse: { statuses: [200] },
       },
     },
   ],

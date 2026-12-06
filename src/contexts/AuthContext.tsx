@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, useRef, ReactNode } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { isPublicRoute } from '@/lib/auth/public-routes'
+import { clearSessionCaches, purgeLegacyCaches } from '@/lib/offline/swCache'
 
 interface User {
   id: string
@@ -112,6 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const data = await response.json()
         setUser(data.user)
       } else {
+        // Session gone (expired, revoked, logged out elsewhere): drop cached page shells too.
+        if (response.status === 401) void clearSessionCaches()
         setUser(null)
         hasFetchedRef.current = false // Reset on error so we can retry
       }
@@ -126,6 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function logout() {
     try {
       await fetch('/api/auth/logout', { method: 'POST' })
+      // Cached page shells were rendered for this user; a shared terminal must not show them.
+      await clearSessionCaches()
       setUser(null)
       router.push('/login')
       router.refresh()
@@ -188,6 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Fetch user only on initial mount
   useEffect(() => {
+    void purgeLegacyCaches()
     fetchUser()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []) // Empty dependency array - only run on mount
